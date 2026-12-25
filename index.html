@@ -46,9 +46,11 @@
       justify-content: center;
       align-items: center;
       padding: 12px;
+      overflow-x: hidden;
     }
 
     .app {
+      position: relative;
       width: 100%;
       max-width: 520px;
       background: radial-gradient(ellipse at 50% 25%, #125635 0%, var(--felt) 58%, var(--felt-dark) 100%);
@@ -59,6 +61,48 @@
       display: flex;
       flex-direction: column;
       gap: 14px;
+      overflow: hidden;
+    }
+
+    .app.shake {
+      animation: tableShake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes tableShake {
+      10%, 90% { transform: translateX(-3px); }
+      20%, 80% { transform: translateX(4px); }
+      30%, 50%, 70% { transform: translateX(-5px); }
+      40%, 60% { transform: translateX(5px); }
+    }
+
+    .app.flash-lose::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgba(229, 83, 83, 0.25), rgba(229, 83, 83, 0.0) 70%);
+      pointer-events: none;
+      animation: fadeOut 0.55s ease forwards;
+    }
+
+    .app.flash-win::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgba(245, 215, 127, 0.28), rgba(245, 215, 127, 0.0) 72%);
+      pointer-events: none;
+      animation: fadeOut 0.7s ease forwards;
+    }
+
+    @keyframes fadeOut {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
     }
 
     .top-bar {
@@ -69,25 +113,56 @@
       background: rgba(10, 10, 12, 0.55);
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 14px;
-      padding: 10px 14px;
+      padding: 10px 12px;
     }
 
     .brand {
       font-weight: 800;
       letter-spacing: 0.04em;
       color: var(--gold);
-      font-size: 0.95rem;
+      font-size: 0.92rem;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
 
     .stats {
       display: flex;
-      gap: 12px;
-      font-size: 0.85rem;
+      gap: 10px;
+      font-size: 0.82rem;
     }
 
     .stats span strong {
+      display: inline-block;
       color: var(--gold);
       font-variant-numeric: tabular-nums;
+      transition: transform 0.18s ease;
+    }
+
+    .stats span strong.bump {
+      animation: numBump 0.3s ease;
+    }
+
+    @keyframes numBump {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.32); color: #fff; }
+      100% { transform: scale(1); }
+    }
+
+    .sound-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      border-radius: 10px;
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      font-size: 0.95rem;
+      cursor: pointer;
     }
 
     .zone {
@@ -99,6 +174,12 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      transition: box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+
+    .zone.glow-win {
+      border-color: var(--gold);
+      box-shadow: 0 0 22px rgba(245, 215, 127, 0.45);
     }
 
     .zone-header {
@@ -133,17 +214,17 @@
       width: var(--card-w);
       height: var(--card-h);
       perspective: 700px;
-      animation: dealIn 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+      animation: dealFly 0.34s cubic-bezier(0.2, 0.9, 0.25, 1) both;
     }
 
-    @keyframes dealIn {
+    @keyframes dealFly {
       from {
         opacity: 0;
-        transform: translateY(-22px) scale(0.92);
+        transform: translate(110px, -65px) rotate(14deg) scale(0.84);
       }
       to {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        transform: translate(0, 0) rotate(0deg) scale(1);
       }
     }
 
@@ -152,7 +233,7 @@
       width: 100%;
       height: 100%;
       transform-style: preserve-3d;
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .card.flipped .card-inner {
@@ -213,19 +294,31 @@
 
     .status {
       text-align: center;
-      min-height: 36px;
+      min-height: 38px;
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 1rem;
+      font-size: 0.96rem;
       letter-spacing: 0.03em;
       border-radius: 12px;
-      background: rgba(10, 10, 12, 0.45);
+      background: rgba(10, 10, 12, 0.48);
       padding: 6px 12px;
+      transition: transform 0.25s ease, color 0.25s ease;
+    }
+
+    .status.pop {
+      animation: statusPop 0.32s cubic-bezier(0.2, 1.2, 0.4, 1);
+    }
+
+    @keyframes statusPop {
+      0% { transform: scale(0.92); opacity: 0.6; }
+      60% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); }
     }
 
     .status.win { color: var(--win); }
+    .status.bj { color: var(--gold); }
     .status.lose { color: var(--danger); }
     .status.push { color: var(--gold); }
 
@@ -247,7 +340,7 @@
       transition: transform 0.12s ease, opacity 0.15s ease;
     }
 
-    .chip:active { transform: scale(0.94); }
+    .chip:active { transform: scale(0.92); }
     .chip:disabled { opacity: 0.35; cursor: not-allowed; }
     .chip[data-val="50"] { background: #2b6cb0; }
     .chip[data-val="100"] { background: #2f855a; }
@@ -274,7 +367,7 @@
       transition: transform 0.12s ease, opacity 0.15s ease;
     }
 
-    button.btn:active { transform: scale(0.96); }
+    button.btn:active { transform: scale(0.95); }
     button.btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
     .btn-primary {
@@ -313,16 +406,21 @@
   </style>
 </head>
 <body>
-  <main class="app">
+  <canvas id="fx-canvas"></canvas>
+
+  <main class="app" id="app">
     <header class="top-bar">
       <div class="brand">♠ BLACKJACK</div>
-      <div class="stats">
-        <span>所持: <strong id="bank">1000</strong></span>
-        <span>ベット: <strong id="bet">100</strong></span>
+      <div class="top-right">
+        <div class="stats">
+          <span>所持: <strong id="bank">1000</strong></span>
+          <span>ベット: <strong id="bet">100</strong></span>
+        </div>
+        <button class="sound-btn" id="sound-toggle" aria-label="効果音切替" title="効果音 ON/OFF">🔊</button>
       </div>
     </header>
 
-    <section class="zone">
+    <section class="zone" id="dealer-zone">
       <div class="zone-header">
         <span>DEALER</span>
         <span class="score-badge" id="dealer-score">-</span>
@@ -332,7 +430,7 @@
 
     <div class="status" id="status">チップを選んで「ディール」を押してください</div>
 
-    <section class="zone">
+    <section class="zone" id="player-zone">
       <div class="zone-header">
         <span>PLAYER</span>
         <span class="score-badge" id="player-score">-</span>
@@ -365,6 +463,169 @@
   </main>
 
   <script>
+    // ---------- Web Audio 効果音エンジン ----------
+    const Sound = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensureCtx() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function tone(freq, dur = 0.08, type = 'triangle', gainVal = 0.08, delay = 0) {
+        if (!enabled) return;
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(gainVal, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      function noise(dur = 0.06, filterFreq = 1800, gainVal = 0.07, delay = 0) {
+        if (!enabled) return;
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime + delay;
+        const bufferSize = Math.floor(c.sampleRate * dur);
+        const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+        }
+        const src = c.createBufferSource();
+        src.buffer = buffer;
+        const filter = c.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(filterFreq, now);
+        const gain = c.createGain();
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(c.destination);
+        src.start(now);
+      }
+
+      return {
+        toggle() {
+          enabled = !enabled;
+          if (enabled) tone(660, 0.06, 'sine', 0.06);
+          return enabled;
+        },
+        chip() {
+          tone(1250, 0.045, 'triangle', 0.07);
+          tone(1680, 0.04, 'sine', 0.05, 0.025);
+        },
+        deal(delay = 0) {
+          noise(0.065, 2200, 0.09, delay);
+          tone(340, 0.04, 'sine', 0.025, delay);
+        },
+        flip() {
+          noise(0.08, 1600, 0.1);
+          tone(520, 0.06, 'triangle', 0.05, 0.02);
+        },
+        win() {
+          tone(523.25, 0.12, 'triangle', 0.08, 0);
+          tone(659.25, 0.12, 'triangle', 0.08, 0.09);
+          tone(783.99, 0.22, 'triangle', 0.09, 0.18);
+        },
+        bj() {
+          tone(523.25, 0.14, 'triangle', 0.09, 0);
+          tone(659.25, 0.14, 'triangle', 0.09, 0.08);
+          tone(783.99, 0.16, 'triangle', 0.09, 0.16);
+          tone(1046.5, 0.34, 'sine', 0.1, 0.24);
+        },
+        lose() {
+          tone(293.66, 0.16, 'sawtooth', 0.05, 0);
+          tone(220.0, 0.26, 'sawtooth', 0.05, 0.13);
+        },
+        push() {
+          tone(440, 0.1, 'sine', 0.06, 0);
+          tone(440, 0.14, 'sine', 0.06, 0.12);
+        }
+      };
+    })();
+
+    // ---------- 紙吹雪パーティクル ----------
+    const FX = (() => {
+      const canvas = document.getElementById('fx-canvas');
+      const ctx = canvas.getContext('2d');
+      let particles = [];
+      let rafId = null;
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function burst(count = 65) {
+        const colors = ['#f5d77f', '#35c47a', '#ffffff', '#e8c252', '#5eead4'];
+        const ox = canvas.width / 2;
+        const oy = canvas.height * 0.42;
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 3 + Math.random() * 7;
+          particles.push({
+            x: ox,
+            y: oy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 3.5,
+            size: 4 + Math.random() * 5,
+            rot: Math.random() * Math.PI,
+            vrot: (Math.random() - 0.5) * 0.25,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            life: 1
+          });
+        }
+        if (!rafId) loop();
+      }
+
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles = particles.filter((p) => p.life > 0);
+        for (const p of particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.18;
+          p.rot += p.vrot;
+          p.life -= 0.016;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          ctx.restore();
+        }
+        if (particles.length > 0) {
+          rafId = requestAnimationFrame(loop);
+        } else {
+          rafId = null;
+        }
+      }
+
+      return { burst };
+    })();
+
+    // ---------- ゲーム本体 ----------
     const SUITS = [
       { s: '♠', red: false },
       { s: '♣', red: false },
@@ -378,12 +639,15 @@
     let playerHand = [];
     let bank = 1000;
     let bet = 100;
-    let phase = 'betting'; // betting | playing | done
+    let phase = 'betting';
     let hideDealerHole = false;
 
     const el = {
+      app: document.getElementById('app'),
+      playerZone: document.getElementById('player-zone'),
       bank: document.getElementById('bank'),
       bet: document.getElementById('bet'),
+      soundToggle: document.getElementById('sound-toggle'),
       dealerCards: document.getElementById('dealer-cards'),
       playerCards: document.getElementById('player-cards'),
       dealerScore: document.getElementById('dealer-score'),
@@ -400,6 +664,25 @@
       resetBank: document.getElementById('reset-bank'),
       chips: [...document.querySelectorAll('.chip')]
     };
+
+    function bump(node) {
+      node.classList.remove('bump');
+      void node.offsetWidth;
+      node.classList.add('bump');
+    }
+
+    function tableEffect(type) {
+      el.app.classList.remove('shake', 'flash-lose', 'flash-win');
+      el.playerZone.classList.remove('glow-win');
+      void el.app.offsetWidth;
+      if (type === 'lose') {
+        el.app.classList.add('shake', 'flash-lose');
+      } else if (type === 'win' || type === 'bj') {
+        el.app.classList.add('flash-win');
+        el.playerZone.classList.add('glow-win');
+        FX.burst(type === 'bj' ? 110 : 65);
+      }
+    }
 
     function createDeck() {
       const d = [];
@@ -444,9 +727,10 @@
       return hand.length === 2 && calcScore(hand) === 21;
     }
 
-    function renderCard(card, faceDown = false) {
+    function renderCard(card, faceDown = false, animDelay = 0) {
       const wrap = document.createElement('div');
       wrap.className = 'card' + (faceDown ? ' flipped' : '');
+      if (animDelay > 0) wrap.style.animationDelay = `${animDelay}ms`;
       wrap.innerHTML = `
         <div class="card-inner">
           <div class="card-face card-front ${card.red ? 'red' : ''}">
@@ -463,9 +747,11 @@
     function setStatus(text, type = '') {
       el.status.textContent = text;
       el.status.className = 'status' + (type ? ' ' + type : '');
+      void el.status.offsetWidth;
+      el.status.classList.add('pop');
     }
 
-    function render() {
+    function render(staggerInitial = false) {
       el.bank.textContent = bank;
       el.bet.textContent = bet;
       el.deckInfo.textContent = `山札: ${deck.length}枚`;
@@ -473,19 +759,20 @@
       el.dealerCards.innerHTML = '';
       dealerHand.forEach((c, idx) => {
         const down = hideDealerHole && idx === 1;
-        el.dealerCards.appendChild(renderCard(c, down));
+        const delay = staggerInitial ? idx * 140 + 70 : 0;
+        el.dealerCards.appendChild(renderCard(c, down, delay));
       });
 
       el.playerCards.innerHTML = '';
-      playerHand.forEach((c) => {
-        el.playerCards.appendChild(renderCard(c, false));
+      playerHand.forEach((c, idx) => {
+        const delay = staggerInitial ? idx * 140 : 0;
+        el.playerCards.appendChild(renderCard(c, false, delay));
       });
 
       if (dealerHand.length === 0) {
         el.dealerScore.textContent = '-';
       } else if (hideDealerHole) {
-        const visible = [dealerHand[0]];
-        el.dealerScore.textContent = calcScore(visible) + ' + ?';
+        el.dealerScore.textContent = calcScore([dealerHand[0]]) + ' + ?';
       } else {
         el.dealerScore.textContent = calcScore(dealerHand);
       }
@@ -509,12 +796,19 @@
 
     function startRound() {
       if (bet <= 0 || bet > bank) return;
+      el.playerZone.classList.remove('glow-win');
       bank -= bet;
+      bump(el.bank);
       phase = 'playing';
       hideDealerHole = true;
 
       playerHand = [drawCard(), drawCard()];
       dealerHand = [drawCard(), drawCard()];
+
+      Sound.deal(0);
+      Sound.deal(0.08);
+      Sound.deal(0.16);
+      Sound.deal(0.24);
 
       const pBJ = isBlackjack(playerHand);
       const dBJ = isBlackjack(dealerHand);
@@ -524,16 +818,22 @@
         phase = 'done';
         if (pBJ && dBJ) {
           bank += bet;
+          Sound.push();
           setStatus('両方ブラックジャック！プッシュ（返金）', 'push');
         } else if (pBJ) {
           const payout = Math.floor(bet * 2.5);
           bank += payout;
-          setStatus(`ブラックジャック！+${payout - bet} 獲得`, 'win');
+          bump(el.bank);
+          Sound.bj();
+          tableEffect('bj');
+          setStatus(`ブラックジャック！+${payout - bet} 獲得`, 'bj');
         } else {
+          Sound.lose();
+          tableEffect('lose');
           setStatus('ディーラーがブラックジャック…', 'lose');
         }
         if (bet > bank) bet = Math.max(0, bank);
-        render();
+        render(true);
         el.betActions.style.display = 'grid';
         el.playActions.style.display = 'none';
         el.dealBtn.textContent = '次のラウンド';
@@ -541,37 +841,51 @@
       }
 
       setStatus('ヒット・スタンド・ダブルを選択');
-      render();
+      render(true);
     }
 
     function finishRound() {
       hideDealerHole = false;
       phase = 'done';
+      Sound.flip();
 
       const pScore = calcScore(playerHand);
       let dScore = calcScore(dealerHand);
 
       if (pScore <= 21) {
+        let extra = 0;
         while (dScore < 17) {
           dealerHand.push(drawCard());
+          Sound.deal(0.1 + extra * 0.12);
+          extra++;
           dScore = calcScore(dealerHand);
         }
       }
 
       if (pScore > 21) {
+        Sound.lose();
+        tableEffect('lose');
         setStatus(`バースト（${pScore}）… 負け`, 'lose');
       } else if (dScore > 21) {
-        const payout = bet * 2;
-        bank += payout;
+        bank += bet * 2;
+        bump(el.bank);
+        Sound.win();
+        tableEffect('win');
         setStatus(`ディーラーバースト！+${bet} 獲得`, 'win');
       } else if (pScore > dScore) {
-        const payout = bet * 2;
-        bank += payout;
+        bank += bet * 2;
+        bump(el.bank);
+        Sound.win();
+        tableEffect('win');
         setStatus(`勝ち（${pScore} vs ${dScore}）！+${bet} 獲得`, 'win');
       } else if (pScore < dScore) {
+        Sound.lose();
+        tableEffect('lose');
         setStatus(`負け（${pScore} vs ${dScore}）`, 'lose');
       } else {
         bank += bet;
+        bump(el.bank);
+        Sound.push();
         setStatus(`引き分け（${pScore}）！ベット返金`, 'push');
       }
 
@@ -582,12 +896,17 @@
         bet = bank;
       }
 
-      render();
+      render(false);
       el.betActions.style.display = 'grid';
       el.playActions.style.display = 'none';
       el.dealBtn.textContent = '次のラウンド';
       el.dealBtn.disabled = bank === 0 || bet === 0;
     }
+
+    el.soundToggle.addEventListener('click', () => {
+      const on = Sound.toggle();
+      el.soundToggle.textContent = on ? '🔊' : '🔇';
+    });
 
     el.chips.forEach((chip) => {
       chip.addEventListener('click', () => {
@@ -595,7 +914,9 @@
         const val = Number(chip.dataset.val);
         if (bet + val <= bank) {
           bet += val;
-          render();
+          Sound.chip();
+          bump(el.bet);
+          render(false);
         }
       });
     });
@@ -603,7 +924,9 @@
     el.clearBet.addEventListener('click', () => {
       if (phase !== 'betting') return;
       bet = 0;
-      render();
+      Sound.chip();
+      bump(el.bet);
+      render(false);
     });
 
     el.dealBtn.addEventListener('click', () => {
@@ -616,12 +939,13 @@
 
     el.hitBtn.addEventListener('click', () => {
       if (phase !== 'playing') return;
+      Sound.deal(0);
       playerHand.push(drawCard());
       const score = calcScore(playerHand);
       if (score >= 21) {
         finishRound();
       } else {
-        render();
+        render(false);
       }
     });
 
@@ -634,6 +958,10 @@
       if (phase !== 'playing' || playerHand.length !== 2 || bank < bet) return;
       bank -= bet;
       bet *= 2;
+      bump(el.bank);
+      bump(el.bet);
+      Sound.chip();
+      Sound.deal(0.08);
       playerHand.push(drawCard());
       finishRound();
     });
@@ -645,13 +973,16 @@
       dealerHand = [];
       playerHand = [];
       hideDealerHole = false;
+      el.playerZone.classList.remove('glow-win');
       el.dealBtn.textContent = 'ディール';
+      Sound.chip();
+      bump(el.bank);
       setStatus('所持金を1000にリセットしました');
-      render();
+      render(false);
     });
 
     deck = createDeck();
-    render();
+    render(false);
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {

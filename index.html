@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ブラックジャック</title>
+
+  <!-- PWA設定 -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0b3b24" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Blackjack" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%230b3b24'/%3E%3Ctext x='50%25' y='58%25' dominant-baseline='middle' text-anchor='middle' font-size='96' fill='%23f5d77f'%3E%E2%99%A0%3C/text%3E%3C/svg%3E" />
+
+  <style>
+    :root {
+      --felt: #0b3b24;
+      --felt-dark: #062215;
+      --bg: #0a0a0c;
+      --panel: #16181c;
+      --gold: #f5d77f;
+      --gold-dim: #b69443;
+      --text: #f3f5f7;
+      --muted: #9aa3ad;
+      --danger: #e55353;
+      --win: #35c47a;
+      --card-w: 76px;
+      --card-h: 110px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: radial-gradient(circle at top, #15221b 0%, var(--bg) 68%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans JP", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      background: radial-gradient(ellipse at 50% 25%, #125635 0%, var(--felt) 58%, var(--felt-dark) 100%);
+      border: 2px solid rgba(245, 215, 127, 0.35);
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 0 40px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: rgba(10, 10, 12, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 10px 14px;
+    }
+
+    .brand {
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--gold);
+      font-size: 0.95rem;
+    }
+
+    .stats {
+      display: flex;
+      gap: 12px;
+      font-size: 0.85rem;
+    }
+
+    .stats span strong {
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .zone {
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(245, 215, 127, 0.16);
+      border-radius: 18px;
+      padding: 12px;
+      min-height: 156px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .zone-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .score-badge {
+      background: rgba(10, 10, 12, 0.65);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cards {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: var(--card-h);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      width: var(--card-w);
+      height: var(--card-h);
+      perspective: 700px;
+      animation: dealIn 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+    }
+
+    @keyframes dealIn {
+      from {
+        opacity: 0;
+        transform: translateY(-22px) scale(0.92);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .card.flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 6px 8px;
+    }
+
+    .card-front {
+      background: #fafaf8;
+      color: #16181c;
+    }
+
+    .card-front.red {
+      color: #c92a2a;
+    }
+
+    .card-corner {
+      font-size: 0.85rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .card-suit-center {
+      align-self: center;
+      font-size: 1.9rem;
+      line-height: 1;
+    }
+
+    .card-corner.bottom {
+      align-self: flex-end;
+      transform: rotate(180deg);
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+      background:
+        repeating-linear-gradient(
+          45deg,
+          #7d1d26,
+          #7d1d26 6px,
+          #5c1219 6px,
+          #5c1219 12px
+        );
+      border: 3px solid #fafaf8;
+    }
+
+    .status {
+      text-align: center;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: 0.03em;
+      border-radius: 12px;
+      background: rgba(10, 10, 12, 0.45);
+      padding: 6px 12px;
+    }
+
+    .status.win { color: var(--win); }
+    .status.lose { color: var(--danger); }
+    .status.push { color: var(--gold); }
+
+    .chips {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .chip {
+      border: 2px dashed rgba(255, 255, 255, 0.65);
+      border-radius: 999px;
+      padding: 10px 0;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .chip:active { transform: scale(0.94); }
+    .chip:disabled { opacity: 0.35; cursor: not-allowed; }
+    .chip[data-val="50"] { background: #2b6cb0; }
+    .chip[data-val="100"] { background: #2f855a; }
+    .chip[data-val="250"] { background: #9b2c2c; }
+    .chip[data-val="500"] { background: #744210; }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .actions.three {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    button.btn {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 10px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    button.btn:active { transform: scale(0.96); }
+    button.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(180deg, var(--gold), var(--gold-dim));
+      color: #16181c;
+    }
+
+    .btn-secondary {
+      background: #23272e;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-accent {
+      background: #1f6f50;
+      color: #fff;
+    }
+
+    .sub-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--gold);
+      font-size: 0.8rem;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="top-bar">
+      <div class="brand">♠ BLACKJACK</div>
+      <div class="stats">
+        <span>所持: <strong id="bank">1000</strong></span>
+        <span>ベット: <strong id="bet">100</strong></span>
+      </div>
+    </header>
+
+    <section class="zone">
+      <div class="zone-header">
+        <span>DEALER</span>
+        <span class="score-badge" id="dealer-score">-</span>
+      </div>
+      <div class="cards" id="dealer-cards"></div>
+    </section>
+
+    <div class="status" id="status">チップを選んで「ディール」を押してください</div>
+
+    <section class="zone">
+      <div class="zone-header">
+        <span>PLAYER</span>
+        <span class="score-badge" id="player-score">-</span>
+      </div>
+      <div class="cards" id="player-cards"></div>
+    </section>
+
+    <div class="chips">
+      <button class="chip" data-val="50">+50</button>
+      <button class="chip" data-val="100">+100</button>
+      <button class="chip" data-val="250">+250</button>
+      <button class="chip" data-val="500">+500</button>
+    </div>
+
+    <div class="actions" id="bet-actions">
+      <button class="btn btn-secondary" id="clear-bet">ベットクリア</button>
+      <button class="btn btn-primary" id="deal-btn">ディール</button>
+    </div>
+
+    <div class="actions three" id="play-actions" style="display:none;">
+      <button class="btn btn-accent" id="hit-btn">ヒット</button>
+      <button class="btn btn-secondary" id="stand-btn">スタンド</button>
+      <button class="btn btn-primary" id="double-btn">ダブル</button>
+    </div>
+
+    <div class="sub-row">
+      <span id="deck-info">山札: 52枚</span>
+      <button class="link-btn" id="reset-bank">所持金を1000に戻す</button>
+    </div>
+  </main>
+
+  <script>
+    const SUITS = [
+      { s: '♠', red: false },
+      { s: '♣', red: false },
+      { s: '♥', red: true },
+      { s: '♦', red: true }
+    ];
+    const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
+    let deck = [];
+    let dealerHand = [];
+    let playerHand = [];
+    let bank = 1000;
+    let bet = 100;
+    let phase = 'betting'; // betting | playing | done
+    let hideDealerHole = false;
+
+    const el = {
+      bank: document.getElementById('bank'),
+      bet: document.getElementById('bet'),
+      dealerCards: document.getElementById('dealer-cards'),
+      playerCards: document.getElementById('player-cards'),
+      dealerScore: document.getElementById('dealer-score'),
+      playerScore: document.getElementById('player-score'),
+      status: document.getElementById('status'),
+      deckInfo: document.getElementById('deck-info'),
+      betActions: document.getElementById('bet-actions'),
+      playActions: document.getElementById('play-actions'),
+      dealBtn: document.getElementById('deal-btn'),
+      clearBet: document.getElementById('clear-bet'),
+      hitBtn: document.getElementById('hit-btn'),
+      standBtn: document.getElementById('stand-btn'),
+      doubleBtn: document.getElementById('double-btn'),
+      resetBank: document.getElementById('reset-bank'),
+      chips: [...document.querySelectorAll('.chip')]
+    };
+
+    function createDeck() {
+      const d = [];
+      for (const suit of SUITS) {
+        for (const rank of RANKS) {
+          d.push({ suit: suit.s, red: suit.red, rank });
+        }
+      }
+      for (let i = d.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [d[i], d[j]] = [d[j], d[i]];
+      }
+      return d;
+    }
+
+    function drawCard() {
+      if (deck.length < 10) deck = createDeck();
+      return deck.pop();
+    }
+
+    function calcScore(hand) {
+      let total = 0;
+      let aces = 0;
+      for (const c of hand) {
+        if (c.rank === 'A') {
+          total += 11;
+          aces++;
+        } else if (['K', 'Q', 'J'].includes(c.rank)) {
+          total += 10;
+        } else {
+          total += Number(c.rank);
+        }
+      }
+      while (total > 21 && aces > 0) {
+        total -= 10;
+        aces--;
+      }
+      return total;
+    }
+
+    function isBlackjack(hand) {
+      return hand.length === 2 && calcScore(hand) === 21;
+    }
+
+    function renderCard(card, faceDown = false) {
+      const wrap = document.createElement('div');
+      wrap.className = 'card' + (faceDown ? ' flipped' : '');
+      wrap.innerHTML = `
+        <div class="card-inner">
+          <div class="card-face card-front ${card.red ? 'red' : ''}">
+            <div class="card-corner">${card.rank}<br>${card.suit}</div>
+            <div class="card-suit-center">${card.suit}</div>
+            <div class="card-corner bottom">${card.rank}<br>${card.suit}</div>
+          </div>
+          <div class="card-face card-back"></div>
+        </div>
+      `;
+      return wrap;
+    }
+
+    function setStatus(text, type = '') {
+      el.status.textContent = text;
+      el.status.className = 'status' + (type ? ' ' + type : '');
+    }
+
+    function render() {
+      el.bank.textContent = bank;
+      el.bet.textContent = bet;
+      el.deckInfo.textContent = `山札: ${deck.length}枚`;
+
+      el.dealerCards.innerHTML = '';
+      dealerHand.forEach((c, idx) => {
+        const down = hideDealerHole && idx === 1;
+        el.dealerCards.appendChild(renderCard(c, down));
+      });
+
+      el.playerCards.innerHTML = '';
+      playerHand.forEach((c) => {
+        el.playerCards.appendChild(renderCard(c, false));
+      });
+
+      if (dealerHand.length === 0) {
+        el.dealerScore.textContent = '-';
+      } else if (hideDealerHole) {
+        const visible = [dealerHand[0]];
+        el.dealerScore.textContent = calcScore(visible) + ' + ?';
+      } else {
+        el.dealerScore.textContent = calcScore(dealerHand);
+      }
+
+      el.playerScore.textContent = playerHand.length ? calcScore(playerHand) : '-';
+
+      const isBetting = phase === 'betting';
+      const isPlaying = phase === 'playing';
+      el.betActions.style.display = isBetting ? 'grid' : 'none';
+      el.playActions.style.display = isPlaying ? 'grid' : 'none';
+
+      el.chips.forEach((chip) => {
+        const val = Number(chip.dataset.val);
+        chip.disabled = !isBetting || bet + val > bank;
+      });
+
+      el.clearBet.disabled = !isBetting || bet === 0;
+      el.dealBtn.disabled = !isBetting || bet <= 0 || bet > bank;
+      el.doubleBtn.disabled = !isPlaying || playerHand.length !== 2 || bank < bet;
+    }
+
+    function startRound() {
+      if (bet <= 0 || bet > bank) return;
+      bank -= bet;
+      phase = 'playing';
+      hideDealerHole = true;
+
+      playerHand = [drawCard(), drawCard()];
+      dealerHand = [drawCard(), drawCard()];
+
+      const pBJ = isBlackjack(playerHand);
+      const dBJ = isBlackjack(dealerHand);
+
+      if (pBJ || dBJ) {
+        hideDealerHole = false;
+        phase = 'done';
+        if (pBJ && dBJ) {
+          bank += bet;
+          setStatus('両方ブラックジャック！プッシュ（返金）', 'push');
+        } else if (pBJ) {
+          const payout = Math.floor(bet * 2.5);
+          bank += payout;
+          setStatus(`ブラックジャック！+${payout - bet} 獲得`, 'win');
+        } else {
+          setStatus('ディーラーがブラックジャック…', 'lose');
+        }
+        if (bet > bank) bet = Math.max(0, bank);
+        render();
+        el.betActions.style.display = 'grid';
+        el.playActions.style.display = 'none';
+        el.dealBtn.textContent = '次のラウンド';
+        return;
+      }
+
+      setStatus('ヒット・スタンド・ダブルを選択');
+      render();
+    }
+
+    function finishRound() {
+      hideDealerHole = false;
+      phase = 'done';
+
+      const pScore = calcScore(playerHand);
+      let dScore = calcScore(dealerHand);
+
+      if (pScore <= 21) {
+        while (dScore < 17) {
+          dealerHand.push(drawCard());
+          dScore = calcScore(dealerHand);
+        }
+      }
+
+      if (pScore > 21) {
+        setStatus(`バースト（${pScore}）… 負け`, 'lose');
+      } else if (dScore > 21) {
+        const payout = bet * 2;
+        bank += payout;
+        setStatus(`ディーラーバースト！+${bet} 獲得`, 'win');
+      } else if (pScore > dScore) {
+        const payout = bet * 2;
+        bank += payout;
+        setStatus(`勝ち（${pScore} vs ${dScore}）！+${bet} 獲得`, 'win');
+      } else if (pScore < dScore) {
+        setStatus(`負け（${pScore} vs ${dScore}）`, 'lose');
+      } else {
+        bank += bet;
+        setStatus(`引き分け（${pScore}）！ベット返金`, 'push');
+      }
+
+      if (bank === 0) {
+        bet = 0;
+        setStatus('所持金が0になりました。「所持金を1000に戻す」を押してください', 'lose');
+      } else if (bet > bank) {
+        bet = bank;
+      }
+
+      render();
+      el.betActions.style.display = 'grid';
+      el.playActions.style.display = 'none';
+      el.dealBtn.textContent = '次のラウンド';
+      el.dealBtn.disabled = bank === 0 || bet === 0;
+    }
+
+    el.chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        if (phase !== 'betting') return;
+        const val = Number(chip.dataset.val);
+        if (bet + val <= bank) {
+          bet += val;
+          render();
+        }
+      });
+    });
+
+    el.clearBet.addEventListener('click', () => {
+      if (phase !== 'betting') return;
+      bet = 0;
+      render();
+    });
+
+    el.dealBtn.addEventListener('click', () => {
+      if (bank === 0) return;
+      if (bet === 0) bet = Math.min(100, bank);
+      phase = 'betting';
+      el.dealBtn.textContent = 'ディール';
+      startRound();
+    });
+
+    el.hitBtn.addEventListener('click', () => {
+      if (phase !== 'playing') return;
+      playerHand.push(drawCard());
+      const score = calcScore(playerHand);
+      if (score >= 21) {
+        finishRound();
+      } else {
+        render();
+      }
+    });
+
+    el.standBtn.addEventListener('click', () => {
+      if (phase !== 'playing') return;
+      finishRound();
+    });
+
+    el.doubleBtn.addEventListener('click', () => {
+      if (phase !== 'playing' || playerHand.length !== 2 || bank < bet) return;
+      bank -= bet;
+      bet *= 2;
+      playerHand.push(drawCard());
+      finishRound();
+    });
+
+    el.resetBank.addEventListener('click', () => {
+      bank = 1000;
+      bet = 100;
+      phase = 'betting';
+      dealerHand = [];
+      playerHand = [];
+      hideDealerHole = false;
+      el.dealBtn.textContent = 'ディール';
+      setStatus('所持金を1000にリセットしました');
+      render();
+    });
+
+    deck = createDeck();
+    render();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
